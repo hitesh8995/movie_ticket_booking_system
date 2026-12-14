@@ -51,7 +51,7 @@ public class BookingService {
     }
 
     @Transactional
-    public Booking book(BookingController.Request input) {
+    public Booking book(BookingController.Request input, String owner) {
         Screening show = lockUpcoming(input.showId());
         int limit = capacity(show);
         List<Integer> seats = input.seats();
@@ -61,23 +61,24 @@ public class BookingService {
         if (!Collections.disjoint(seats, taken(show.id))) throw conflict("Seat already booked");
         Booking booking = new Booking();
         booking.showId = show.id;
-        booking.customer = input.customer().trim();
+        booking.customer = owner;
+        booking.ownerEmail = owner;
         booking.seats.addAll(seats);
         booking.total = show.price.multiply(BigDecimal.valueOf(seats.size()));
         return bookings.save(booking);
     }
 
-    public Booking ticket(long id) {
-        return bookings.findById(id).orElseThrow(() -> missing("Booking"));
+    public Booking ticket(long id, String owner) {
+        return bookings.findByIdAndOwnerEmail(id, owner).orElseThrow(() -> missing("Booking"));
     }
 
     public List<Booking> history(String customer) {
-        return bookings.findByCustomerOrderByIdDesc(customer.trim());
+        return bookings.findByOwnerEmailOrderByIdDesc(customer.trim());
     }
 
     @Transactional
-    public Booking cancel(long id) {
-        Booking booking = ticket(id);
+    public Booking cancel(long id, String owner) {
+        Booking booking = ticket(id, owner);
         if (!booking.cancelled) {
             lockUpcoming(booking.showId);
             booking.cancelled = true;

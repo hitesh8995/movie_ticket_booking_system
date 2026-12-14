@@ -8,6 +8,8 @@ public class Booking {
     public Long id;
     public long showId;
     public String customer;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String ownerEmail;
     public java.math.BigDecimal total;
     public boolean cancelled;
     @ElementCollection(fetch = FetchType.EAGER)

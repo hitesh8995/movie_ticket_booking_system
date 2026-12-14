@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile("default")
+@Profile({"default","demo"})
 class DemoCatalog implements CommandLineRunner {
     private final CatalogController catalog;
     DemoCatalog(CatalogController catalog) { this.catalog = catalog; }

@@ -3,6 +3,7 @@ package com.example.moviebooking;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
+import java.security.Principal;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +16,7 @@ public class BookingController {
         this.service = service;
     }
 
-    public record Request(@Positive long showId, @NotBlank @Size(max=80) String customer,
+    public record Request(@Positive long showId,
                           @NotEmpty @Size(max=20) List<@NotNull @Positive Integer> seats) {}
 
     @GetMapping("/shows/{id}/seats")
@@ -25,22 +26,22 @@ public class BookingController {
 
     @PostMapping("/bookings")
     @ResponseStatus(HttpStatus.CREATED)
-    public Booking book(@Valid @RequestBody Request request) {
-        return service.book(request);
+    public Booking book(@Valid @RequestBody Request request, Principal user) {
+        return service.book(request, user.getName());
     }
 
     @GetMapping("/bookings/{id}")
-    public Booking ticket(@PathVariable long id) {
-        return service.ticket(id);
+    public Booking ticket(@PathVariable long id, Principal user) {
+        return service.ticket(id, user.getName());
     }
 
     @GetMapping("/bookings")
-    public List<Booking> history(@RequestParam String customer) {
-        return service.history(customer);
+    public List<Booking> history(Principal user) {
+        return service.history(user.getName());
     }
 
     @PatchMapping("/bookings/{id}/cancel")
-    public Booking cancel(@PathVariable long id) {
-        return service.cancel(id);
+    public Booking cancel(@PathVariable long id, Principal user) {
+        return service.cancel(id, user.getName());
     }
 }

@@ -1,156 +1,66 @@
-# Framehouse | Full-stack quick start
+# Framehouse | Verified customer accounts and cinema administration
 
-Download framehouse-fullstack.zip into Downloads. If the earlier backend has already been extracted, compare changes first or use a fresh folder. Extract once from the host. Keep your original .git folder and README. Do not commit target or node_modules.
+## Install on Windows
 
-## Host — Hitesh
+The host starts one copy. Stop the previous Java process on port 8080. For a fresh project, extract the whole ZIP into a new folder. For the previous Framehouse Git baseline, use the included framehouse-auth.patch from the extracted folder. Back up local edits first. Run git apply --check before applying. If it reports conflicts, compare the affected files with the full source in this ZIP. Keep your root README, .gitignore and Git history. The patch targets the original full-stack release.
 
-Use JDK 21 and Maven 3.9. The built React app is included, so the Java process serves both halves on the same port.
+## Docker Desktop
 
-```powershell
-Set-Location 'C:\Users\Hitesh\Documents\Projects\movie_ticket_booking_system'
-Expand-Archive "$HOME\Downloads\framehouse-fullstack.zip" -DestinationPath .
-mvn clean verify
-if ($LASTEXITCODE -eq 0) { java -jar target/movie-booking-1.0.0.jar }
-```
-
-Open http://localhost:8080. Choose Lunar Drift, select a show and two seats, then enter a demo name. Open My tickets and cancel. Reopen the same show to check the seats are free. Use Manage to add a new movie, theatre and future IST show. New movies use a fallback poster. The sample catalog uses H2 and runs on the default profile only. PostgreSQL starts empty on a fresh database.
-
-## Guest — Guda Ajay
-
-Share ports 8080 and 5173 in Live Share. In a second shared PowerShell terminal on the host, use Node 22.19 or later and run the following while Spring Boot is running.
-
-```powershell
-Set-Location 'C:\Users\Hitesh\Documents\Projects\movie_ticket_booking_system\frontend'
-npm.cmd ci
-npm.cmd run dev
-```
-
-Use http://localhost:5173 while editing React. Vite proxies /api to Spring Boot. Edit frontend/src and frontend/public. The static folder is regenerated on each build. Its contents should only be generated assets.
-
-## Suggested split
-
-| Owner | UI | Server | First acceptance check |
-|---|---|---|---|
-| Hitesh | main.tsx, Manage.tsx, catalog styles | CatalogController, Movie, Theatre, Screening, DemoCatalog | Filter theatres by city. Existing unfiltered requests still work. |
-| Ajay | Tickets.tsx, seat and receipt styles | BookingController, BookingService, Booking | Add an active-only toggle. Cancelled tickets remain visible in full history. |
-| Together | api.ts, style.css, index.html | Repositories, error format and integration tests | Book the same seat from two browsers. One request should return 409. |
-
-Agree on API fields before editing shared types. To avoid CSS conflicts, add catalog.css and tickets.css in the respective modules. Use the separate commit examples below only after implementing their changes. Include your own React files in the same commit when appropriate. Assign one member to build and commit the generated static folder after integration.
-
-## Rebuild for submission
-
-Stop the Java server before replacing the JAR on Windows. Run these from the project root after installing frontend dependencies. Check that the remote and branch are the hackathon submission targets.
+In PowerShell at the project root, run the launcher in its own process. The script prompts for an admin email, an admin password and a database password. Use two different passwords with at least 12 characters. Keep the same database password when restarting. The admin account is configured at startup and never self-registers. Choose an email separate from all customers.
 
 ```powershell
 Set-Location 'C:\Users\Hitesh\Documents\Projects\movie_ticket_booking_system'
-npm.cmd --prefix frontend run build
-if ($LASTEXITCODE -ne 0) { throw 'React build failed' }
-mvn clean verify
-if ($LASTEXITCODE -ne 0) { throw 'Maven verification failed' }
-git status
-git shortlog -sne HEAD
-java -jar target/movie-booking-1.0.0.jar
+powershell.exe -NoProfile -File .\Start-Framehouse.ps1
 ```
 
-The current application is for local demonstration. The management page and ticket lookup are open. Add authentication, authorization and booking ownership checks before public use. Seat selection does not create a hold. The booking transaction checks availability again. No payment gateway is connected.
+If script execution is disabled, open Start-Framehouse.ps1 in VS Code and inspect it before using your approved local script policy. The equivalent command is docker compose up --build with ADMIN_EMAIL, ADMIN_PASSWORD and DB_PASSWORD supplied through the process environment. No passwords belong in Git.
 
-# Movie ticket booking | Team guide
+Open http://localhost:8080. Mailpit catches test messages at http://localhost:8025. It does not deliver mail to external inboxes. Keep Mailpit private. Anyone with access to the inbox can see all verification codes. Stop the foreground stack using Ctrl+C. PostgreSQL persists in a named volume. Rebuild after changes. Demo movies are added when the movie catalog is empty.
 
-Framehouse uses React 19, TypeScript, HTML, CSS and Java 21 Spring Boot. Confirm endpoint names, response JSON, database, port and submission branch against your judging brief before extending it. Follow the event rules on generated code and attribution.
+## Local Java alternative
 
-## Run from Windows PowerShell
-
-Use JDK 21 and Maven 3.9. Extract the ZIP into the existing project root once. It preserves the existing root Git metadata and README. Keep target/ out of Git.
+With JDK 21 and Maven 3.9 installed, run the same launcher with -Local. This uses the bundled React build, an in-memory H2 database, and a verification code printed in the host terminal. Accounts and bookings reset on shutdown. Never use console mode for public deployment.
 
 ```powershell
 Set-Location 'C:\Users\Hitesh\Documents\Projects\movie_ticket_booking_system'
-java -version
-mvn -version
-mvn clean verify
-# Start only after BUILD SUCCESS
-java -jar target/movie-booking-1.0.0.jar
+powershell.exe -NoProfile -File .\Start-Framehouse.ps1 -Local
 ```
 
-One person runs the server. Open http://localhost:8080/swagger-ui/index.html on the host or share port 8080 with Ajay through Live Share. The OpenAPI contract is at /v3/api-docs. In a second terminal at the project root run .\Demo.ps1 or paste its contents into PowerShell. Each run creates new records, books seats 1 and 2 for ₹300, cancels and checks that all six seats are free. Default H2 data disappears on shutdown.
+For frontend development with Node 22, use a second terminal in frontend and run npm.cmd ci then npm.cmd run dev. Vite proxies /api to port 8080. For a local release run npm.cmd run build in frontend before mvn clean verify in the root. The Dockerfile builds both from source.
 
-### PostgreSQL option
+## Test the roles
 
-Create an empty database named movies owned by your development user. Stop the H2 app with Ctrl+C. In the host terminal, run the following. The password is passed to the Java process through the current environment.
+1. Guest ─ Open Movies and select a show. The app requests sign-in before booking.
+2. Customer ─ Choose Create customer account. Enter an email and a password of 10 characters or more, up to 72 UTF-8 bytes. Submit the six-digit code in the same browser within ten minutes. Five attempts are allowed per code. To resend, choose Request another code and submit registration again after 30 seconds.
+3. Sign in with the verified account. Select a film, time and seats. Confirm the total, book and reopen My tickets. Cancel the booking and check seat availability.
+4. Log out. Sign in using the admin email and password from startup. Manage lets you add a film, register a theatre and schedule shows in IST. Admins use a separate customer account for personal bookings.
+5. Log out again. Check that the management tab disappears and that refreshing returns to the guest view.
 
-```powershell
-Set-Location 'C:\Users\Hitesh\Documents\Projects\movie_ticket_booking_system'
-$env:DB_URL = 'jdbc:postgresql://localhost:5432/movies'
-$env:DB_USER = Read-Host 'Database user'
-$env:DB_PASSWORD = (Get-Credential -UserName $env:DB_USER -Message 'Local database').GetNetworkCredential().Password
-try { java -jar target/movie-booking-1.0.0.jar --spring.profiles.active=postgres } finally { Remove-Item Env:DB_PASSWORD }
-```
+## HTTP API
 
-Use a dedicated demo database. Hibernate updates the schema on startup. For production use migrations, authentication and customer ownership checks. Anyone who can access this demo API can read or cancel bookings. Use fictitious names.
+GET /api/auth/session returns email, role, csrf and delivery. Guests receive a CSRF token too. Keep the session cookie. Include X-CSRF-TOKEN on every modifying request. Fetch the session again after login or logout. The React client does this automatically. Swagger lists controller endpoints. Spring Security handles the login and logout routes directly.
 
-## API walkthrough
-
-All paths below follow /api. POST uses application/json and returns 201 with the saved record. GET and PATCH return 200. Substitute IDs from earlier responses. Use a future UTC time for the show.
-
-| Method | Path | Input or result |
+| Method and path | Purpose | Who |
 |---|---|---|
-| POST | /movies | {"title":"Orbit","language":"Telugu","durationMinutes":120} |
-| GET | /movies?title=orb | Case-insensitive substring search. Omit title to list all. |
-| GET | /movies/{id} | Movie details |
-| POST | /theatres | {"name":"Screen 1","city":"Hyderabad","capacity":6} |
-| GET | /theatres | All screens. Each theatre represents one screen. |
-| POST | /shows | {"movieId":1,"theatreId":1,"startsAt":"2030-10-01T12:30:00Z","price":150} |
-| GET | /shows?movieId=1 | Showtimes for this movie. Omit movieId to list all. |
-| GET | /shows/{id}/seats | Available numbers from 1 through capacity. Empty after start. |
-| POST | /bookings | {"showId":1,"customer":"demo","seats":[1,2]} |
-| GET | /bookings/{id} | Ticket with seats, total and cancellation flag |
-| GET | /bookings?customer=demo | Exact customer name, most recent first, including cancelled tickets |
-| PATCH | /bookings/{id}/cancel | No body. Releases seats and retains booking history. |
+| POST /api/auth/register | JSON email and password. Sends a code. Returns 202 | Guest |
+| POST /api/auth/verify | JSON code as a six-digit string. Creates a customer. Returns 201 | Guest |
+| POST /api/auth/login | Form-encoded email and password. Returns 204 | Both roles |
+| GET /api/auth/session | Current identity and CSRF token | Everyone |
+| POST /api/auth/logout | Invalidate the session. Returns 204 | Signed in |
+| GET /api/movies, /api/movies/{id} | List, search with ?title= or inspect | Everyone |
+| GET /api/theatres, /api/shows | Screens and showtimes. Shows accept ?movieId= | Everyone |
+| GET /api/shows/{id}/seats | Available seat numbers | Everyone |
+| POST /api/movies, /api/theatres, /api/shows | Add a movie, screen or show | Admin |
+| POST /api/bookings | JSON showId and seats. Account comes from the session | Customer |
+| GET /api/bookings, /api/bookings/{id} | Own history or individual ticket | Customer |
+| PATCH /api/bookings/{id}/cancel | Cancel an owned ticket | Customer |
 
-Validation errors return 400. Missing referenced records return 404. Scheduling conflicts, occupied seats and changes after show start return 409. One request accepts 1–20 distinct seats. No temporary holds. The server computes the total. BookingService locks the screening row inside a transaction before checking occupied seats. All seat writes should use this service.
+Pre-upgrade bookings have no verified owner and stay unassigned. A matching name alone does not establish ownership. Sign-in uses server-side sessions with a 30-minute idle timeout. User passwords are hashed with BCrypt. Verification is for new customers. Admin access uses startup credentials. There is no recurring login OTP or password reset.
 
-## Live Share workflow
+## Team ownership
 
-Both terminals share one checkout and index. Use separate PowerShell sessions with your own author and committer variables. Reapply these when reopening a terminal. Check git var GIT_AUTHOR_IDENT and git var GIT_COMMITTER_IDENT before every commit. Only one person stages and commits at a time. Save changes before testing. Keep the generated baseline together in a clearly labeled commit. Each member then commits their own implementation and tests. Confirm origin and main before pushing.
+Hitesh can own SecurityConfig, Account, AuthController, Compose and SMTP configuration. Ajay can own Auth.tsx, main.tsx, api.ts, Tickets.tsx and booking ownership tests. Record the generated upgrade as one baseline. Then each member implements and commits their own changes from separate Live Share terminals. Suggested next tasks are automated verification expiry tests for Hitesh and a resend countdown with accessible status feedback for Ajay.
 
-### Hitesh | Catalog and scheduling
+## Before external deployment
 
-Start with CatalogController, Movie, Theatre and Screening. Add a city filter for GET /api/theatres?city=Hyderabad. Preserve the unfiltered endpoint. Test case-insensitive results and a missing city in CatalogFilterTest.java. Add a test proving adjacent shows are allowed when the first movie ends. Next, extract scheduling into a service if time permits.
-
-```powershell
-Set-Location 'C:\Users\Hitesh\Documents\Projects\movie_ticket_booking_system'
-git var GIT_AUTHOR_IDENT
-git var GIT_COMMITTER_IDENT
-mvn test
-# After tests pass and your files exist
-$files = @('src/main/java/com/example/moviebooking/CatalogController.java','src/test/java/com/example/moviebooking/CatalogFilterTest.java')
-git add -- $files
-git diff --cached -- $files
-git commit -m "feat: filter theatres by city and test schedule boundaries" -- $files
-git push origin main
-```
-
-### Guda Ajay | Booking and cancellation
-
-Start with BookingController, BookingService and Booking. Add GET /api/bookings?customer=demo&activeOnly=true to omit cancelled tickets. Keep default history unchanged. In BookingHistoryTest.java test customer separation, repeated cancellation and history with and without the filter. Confirm a failed multi-seat request leaves all previously free seats available.
-
-```powershell
-Set-Location 'C:\Users\Hitesh\Documents\Projects\movie_ticket_booking_system'
-git var GIT_AUTHOR_IDENT
-git var GIT_COMMITTER_IDENT
-mvn test
-# After tests pass and your files exist
-$files = @('src/main/java/com/example/moviebooking/BookingController.java','src/main/java/com/example/moviebooking/BookingService.java','src/test/java/com/example/moviebooking/BookingHistoryTest.java')
-git add -- $files
-git diff --cached -- $files
-git commit -m "feat: filter active bookings and test ticket history" -- $files
-git push origin main
-```
-
-Coordinate edits to Repositories.java, pom.xml and application properties. Run one Maven build at a time. Before judging, run mvn clean verify, restart the packaged app, run the demo, and inspect git status and git shortlog -sne HEAD. Verify the pushed branch on GitHub. Commit counts alone do not establish the hackathon score.
-
-## Browser acceptance checklist
-
-1. On a fresh H2 start, open Movies and choose Lunar Drift. Pick a future show, select seats 1 and 2 and check that the total equals twice the ticket price.
-2. Enter a test name, confirm, open My tickets and cancel. Check that the cancelled record remains and its seats are available again.
-3. In Manage, add Demo Movie, Screen Z with capacity 24 in Hyderabad and a future show at ₹250. Search for Demo Movie and confirm that the show has 24 seat buttons.
-4. At a narrow viewport, confirm that Movies, My tickets and Manage remain accessible. See preview/ for the desktop and mobile examples.
+Use a private SMTP provider, HTTPS, secure cookies, managed secrets, rate limits and database migrations. The provided Compose stack is a local development environment. To deliver actual messages configure APP_MAIL_MODE=smtp, SMTP_HOST, SMTP_PORT, SMTP_AUTH=true, SMTP_TLS=true, SMTP_USER, SMTP_PASSWORD and MAIL_FROM for a STARTTLS relay. Compose requires these settings in the app environment instead of the demo Mailpit settings. Do not share the mail inbox or admin terminal with untrusted viewers.

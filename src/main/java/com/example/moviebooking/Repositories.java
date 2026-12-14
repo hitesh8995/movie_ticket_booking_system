@@ -22,5 +22,6 @@ interface Shows extends JpaRepository<Screening, Long> {
 
 interface Bookings extends JpaRepository<Booking, Long> {
     List<Booking> findByShowIdAndCancelledFalse(long showId);
-    List<Booking> findByCustomerOrderByIdDesc(String customer);
+    List<Booking> findByOwnerEmailOrderByIdDesc(String ownerEmail);
+    Optional<Booking> findByIdAndOwnerEmail(long id, String ownerEmail);
 }

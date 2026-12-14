@@ -89,3 +89,14 @@ header{margin-bottom:16px}.hero{background-position:center top;background-size:1
 .search{flex:1;min-width:0}.search input{min-width:0}.grid{grid-template-columns:repeat(2,1fr);gap:17px 12px}
 dialog{padding:22px 14px}.seats{gap:4px}.seats button{font-size:11px}.logo{gap:2px}
 }
+.auth{display:grid;gap:16px;max-width:390px;margin:12px auto}
+.auth p{margin:0;overflow-wrap:anywhere}
+.auth input{margin-top:7px;background:#0d0d12}
+.auth a,.link{color:#ff847d}
+.link{background:none;border:none}
+.identity{display:flex;align-items:center;gap:10px}
+.identity small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:185px}
+.identity button{font-size:14px;padding:10px 15px;white-space:nowrap}
+.bar{gap:28px}
+@media(max-width:1000px){.identity small{display:none}.bar{gap:15px}}
+@media(max-width:760px){.bar{flex-wrap:wrap;height:auto;padding-top:12px;gap:10px}nav{order:3;height:42px;width:100%}.city{margin-left:auto;max-width:40%}.identity{margin-left:auto}.brand{font-size:18px}.city select{min-width:0}.identity button{padding:8px}.city{order:4;margin-top:-54px}.bar nav{width:60%;gap:12px}.city{margin-top:0}.bar{justify-content:space-between}.identity{order:2}.bar nav button{font-size:13px}.city{max-width:36%}}

@@ -1,8 +1,8 @@
 import {useState,useEffect} from 'react'
 import {api,date,dayKey,time,money,Movie,Ticket,Catalog,Show} from './api'
 
-type Props={movie:Movie; city:string; catalog:Catalog; remember:(name:string)=>void; history:()=>void}
-export function Booking({movie,city,catalog,remember,history}:Props){
+type Props={movie:Movie; city:string; catalog:Catalog; history:()=>void}
+export function Booking({movie,city,catalog,history}:Props){
   const {shows,theatres}=catalog
   const halls=theatres.filter(t=>t.city===city)
   const options=shows.filter(s=>s.movieId===movie.id && Date.parse(s.startsAt)>Date.now() && halls.some(t=>t.id===s.theatreId)).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))
@@ -13,7 +13,7 @@ export function Booking({movie,city,catalog,remember,history}:Props){
   return <>
     <h2>{movie.title}</h2><p>{city} · {movie.language} · Showtimes in IST</p>
     {!options.length?<p>No upcoming shows in {city}. Choose another city or schedule a show in Manage.</p>:show?
-      <SeatPicker key={show.id} show={show} hall={halls.find(t=>t.id===show.theatreId)!} back={()=>pick(undefined)} done={t=>{remember(t.customer);confirm(t)}}/>:
+      <SeatPicker key={show.id} show={show} hall={halls.find(t=>t.id===show.theatreId)!} back={()=>pick(undefined)} done={confirm}/>:
       <><div className="row">{days.map(d=><button key={d} className={d===day?'active':''} onClick={()=>pickDay(d)}>{date(d+'T12:00:00Z')}</button>)}</div>
       {halls.map(h=>{
         const times=options.filter(s=>s.theatreId===h.id&&dayKey(s.startsAt)===day)
@@ -30,10 +30,8 @@ function SeatPicker({show,hall,back,done}:{show:Show;hall:Catalog['theatres'][nu
   useEffect(()=>{void reload()},[])
   return <form onSubmit={async e=>{
     e.preventDefault()
-    const customer=String(new FormData(e.currentTarget).get('customer')).trim()
-    if(!customer) return warn('Enter your booking name.')
     wait(true)
-    try{done(await api<Ticket>('bookings','POST',{showId:show.id,seats:chosen,customer}))}
+    try{done(await api<Ticket>('bookings','POST',{showId:show.id,seats:chosen}))}
     catch(e){warn((e as Error).message);choose([]);await reload()}
     finally{wait(false)}
   }}>
@@ -45,7 +43,6 @@ function SeatPicker({show,hall,back,done}:{show:Show;hall:Catalog['theatres'][nu
       return <button type="button" key={n} aria-label={'Seat '+n} aria-pressed={selected} disabled={busy||!free.includes(n)||(!selected&&chosen.length>=20)} className={selected?'active':''} onClick={()=>choose(selected?chosen.filter(s=>s!==n):[...chosen,n])}>{n}</button>
     })}</div>}
     <p className="legend">Outlined · Available　 <b>Coral · Selected</b>　 Grey · Taken</p>
-    <input name="customer" required maxLength={80} placeholder="Booking name" aria-label="Booking name"/>
     <p>{chosen.length? 'Seats '+chosen.join(', '):'Select up to 20 seats'} · {money(show.price)} each</p>
     {error&&<p role="alert">{error}</p>}
     <button className="primary" disabled={busy||!chosen.length}>{busy?'Booking…':'Confirm booking · '+money(chosen.length*show.price)}</button>
@@ -60,16 +57,15 @@ function Receipt({ticket:t,catalog:c}:{ticket:Ticket;catalog:Catalog}){
     Seats {t.seats.join(', ')} · {money(t.total)}
   </article>
 }
-export function History({catalog,initial}:{catalog:Catalog;initial:string}){
+export function History({catalog}:{catalog:Catalog}){
   const [tickets,set]=useState<Ticket[]>(),[error,warn]=useState(''),[busy,wait]=useState(false)
-  async function find(name:string){
+  async function find(){
     warn('');wait(true);set(undefined)
-    try{set(await api<Ticket[]>('bookings?customer='+encodeURIComponent(name.trim())))}
+    try{set(await api<Ticket[]>('bookings'))}
     catch(e){warn((e as Error).message)}finally{wait(false)}
   }
-  useEffect(()=>{if(initial) void find(initial)},[])
-  return <><h2>My tickets</h2><p>Enter the exact booking name. Use demo names only.</p>
-    <form className="row" onSubmit={e=>{e.preventDefault();void find(String(new FormData(e.currentTarget).get('name')))}}><input required name="name" placeholder="Booking name" defaultValue={initial}/><button className="primary" disabled={busy}>Find tickets</button></form>
+  useEffect(()=>{void find()},[])
+  return <><h2>My tickets</h2><p>Your confirmed and cancelled bookings.</p>
     {error && <p role="alert">{error}</p>}{tickets?.length===0&&<p>No tickets found.</p>}
     {tickets?.map(t=><section key={t.id}><Receipt ticket={t} catalog={catalog}/>
       {!t.cancelled && <button disabled={busy} onClick={async()=>{
